@@ -69,6 +69,7 @@ Please follow these conventions when writing commit messages:
 
 ## Flow Diagram
 
+```mermaid
 ---
 title: Flow 1 - Importing a .fit file (once per file)
 ---
@@ -84,7 +85,9 @@ G --> H["DAO<br/>one transaction: insert the whole tree"]
 H --> I[("Room / SQLite")]
 C -.->|"copy of the original file"| J[("App private storage<br/>filesDir/fit")]
 I -.->|"table changed: Flow emits again"| K["UI updates by itself"]
+```
 
+```mermaid
 ---
 title: Flow 2 - Opening the app (no import involved)
 ---
@@ -105,6 +108,7 @@ participant DB as Room / SQLite
     Repo-->>VM: Flow of domain objects
     VM-->>UI: UI state (collectAsState)
     Note over DB,UI: when a table changes, the Flow emits again and the UI redraws
+```
 
 ## Database
 
