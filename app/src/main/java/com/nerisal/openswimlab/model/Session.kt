@@ -5,10 +5,14 @@ package com.nerisal.openswimlab.model
 import com.garmin.fit.SwimStroke
 
 data class Session(
+    val records: List<Record>,
+    val laps: List<Lap>,
+    val lengths: List<Length>,
+
     // times
     val startTime: Long?, // fit: start_time
     val elapsedTime: Float?, // fit: total_elapsed_time. Includes pauses. Seconds with decimals
-    val timerTime: Float?, // fit: total_timer_time. Excludes pauses. Seconds with decimals
+    val totalTimerTime: Float?, // fit: total_timer_time. Excludes pauses. Seconds with decimals
     val activeTime: Float?, // fit: active_time. Measures the time of actual swimming, excluding rest. Rest ≠ Pause. Seconds with decimals
 
     // distance
@@ -17,7 +21,7 @@ data class Session(
 
     // strokes
     val swimStroke: SwimStroke?, // fit: swim_stroke
-    val totalStrokes: Long?, // fit: total_strokes
+    val totalStrokes: Int?, // fit: total_strokes
 
     // calories
     val calories: Int?, // fit: total_caloriesLong

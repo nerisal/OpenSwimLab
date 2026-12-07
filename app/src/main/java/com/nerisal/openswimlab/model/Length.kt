@@ -5,6 +5,9 @@ import com.garmin.fit.SwimStroke
 
 
 data class Length (
+    // index
+    val messageIndex: Int,
+
     // times
     val startTime: Long?,
     val timestamp: Long?,
@@ -19,5 +22,5 @@ data class Length (
 
     // stroke
     val swimStroke: SwimStroke?, // fit: swim_stroke
-    val totalNumStrokes: Int?, // fit: swim_stroke
+    val totalStrokes: Int?, // fit: total_strokes
 )

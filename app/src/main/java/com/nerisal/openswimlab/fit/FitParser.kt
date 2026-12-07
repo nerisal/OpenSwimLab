@@ -1,6 +1,5 @@
 package com.nerisal.openswimlab.fit
 
-import android.util.Log
 import com.garmin.fit.ActivityMesg
 import com.garmin.fit.ActivityMesgListener
 import com.garmin.fit.Decode
@@ -15,11 +14,11 @@ import com.garmin.fit.RecordMesg
 import com.garmin.fit.RecordMesgListener
 import com.garmin.fit.SessionMesg
 import com.garmin.fit.SessionMesgListener
-import java.io.InputStream
+import java.io.File
 
 class FitParser {
 
-    fun parse(input: InputStream): RawFitWorkout {
+    fun parse(input: File): RawFitWorkout {
 
         var activity: ActivityMesg? = null
 

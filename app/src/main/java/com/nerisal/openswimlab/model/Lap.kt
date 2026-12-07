@@ -10,12 +10,13 @@ import com.garmin.fit.SwimStroke
 
 data class Lap(
     val index: Int, // Number of lap in the workout
+    val firstLengthIndex: Int,
 
     // times
     val startTime: Long?, // fit:
     val timestamp: Long?, // fit:
     val elapsedTime: Float?,
-    val timerTime: Float?,
+    val totalTimerTime: Float?,
     val activeTime: Float?,
 
     // distance
@@ -27,7 +28,7 @@ data class Lap(
     // type
     val lapType: EventType?, // tells if is an active lap (swimming) or a rest lap.EventType
 
-    // heart rate lengths: List<LengthMesg>
+    // heart rate
     val avgHeartRate: Int?, // fit: avg_heart_rate
     val maxHeartRate: Int?, // fit: max_hearth_rate
     val minHeartRate: Int?, // fit: min_hearth_rate

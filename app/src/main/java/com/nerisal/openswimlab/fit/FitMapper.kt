@@ -14,38 +14,80 @@ import com.garmin.fit.SubSport
 import com.nerisal.openswimlab.model.*
 import java.util.UUID
 
+class FitImportException(message: String) : Exception(message)
+
 class FitMapper {
 
-    fun toWorkout(raw: RawFitWorkout): Workout? {
-        val session = raw.sessions.firstOrNull {
-            it.sport == Sport.SWIMMING && it.subSport == SubSport.LAP_SWIMMING
-        } ?: return null
+    fun toWorkout(raw: RawFitWorkout, info: ImportInfo): Workout {
+        val activityMesg = raw.activity
+            ?: throw FitImportException("File incomplete or corrupted: no Activity message detected")
+
+        val swimSession = raw.sessions.filter {
+            it.sport == Sport.SWIMMING && it.subSport == SubSport.LAP_SWIMMING // Only works with lap swimming for now
+            //TODO: extend to open water swimming in the future
+        }
+
+        if (swimSession.isEmpty()) {
+            throw FitImportException("No Pool Lap Swimming Session detected in the file")
+        }
+
+        val sessions = swimSession.map {
+            s -> mapSession(
+                s,
+                laps = raw.laps.filter { inSession(it.startTime?.date?.time, s) },
+                lengths = raw.lengths.filter { inSession(it.startTime?.date?.time, s) },
+                records = raw.records.filter { inSession(it.timestamp?.date?.time, s)}
+            )
+        }
 
         val workout = Workout(
             id = UUID.randomUUID().toString(),
-            name = "",
-            activity = mapActivity(raw.activity),
+            sourceHash = info.sourceHash,
+            rawFilePath = info.rawFilePath,
+            importedAt = info.importedAt,
+            name = null,
+            activity = mapActivity(activityMesg, sessions),
             devices = raw.deviceInfo.map { mapDeviceInfo(it) },
-            sessions = raw.sessions.map { mapSession(it)},
-            records = raw.records.map { mapRecord(it)},
-            laps = raw.laps.map { mapLap(it) },
-            lengths = raw.lengths.map { mapLength(it) },
         )
 
         return workout
     }
 
-    private fun mapSession(s: SessionMesg): Session = Session(
+    private fun inSession(timeMs: Long?, s: SessionMesg): Boolean {
+        val start = s.startTime?.date?.time ?: return false
+        val end = s.timestamp?.date?.time ?: return false
+        return (timeMs != null) && (start <= timeMs) && (timeMs <= end)
+    }
+
+    private fun mapActivity(a: ActivityMesg, sessions: List<Session>): Activity {
+
+        return Activity(
+            sessions = sessions,
+
+            timestamp = a.timestamp?.date?.time,
+            totalTimerTime = a.totalTimerTime,
+            localTimestamp = a.localTimestamp,
+
+            numSessions = a.numSessions,
+        )
+    }
+
+    private fun mapSession(s: SessionMesg, laps: List<LapMesg>, lengths: List<LengthMesg>, records: List<RecordMesg>): Session = Session(
+        laps = laps.map(::mapLap),
+        lengths = lengths.map(::mapLength),
+        records = records.map(::mapRecord),
+
+
         startTime = s.startTime?.date?.time,
         elapsedTime = s.totalElapsedTime,
-        timerTime = s.totalTimerTime,
+        totalTimerTime = s.totalTimerTime,
         activeTime = s.activeTime,
 
         distance = s.totalDistance,
         poolLength = s.poolLength,
 
         swimStroke = s.swimStroke,
-        totalStrokes = s.totalStrokes,
+        totalStrokes = s.totalStrokes.toInt(),
 
         calories = s.totalCalories,
 
@@ -63,28 +105,14 @@ class FitMapper {
         maxTemperature = s.maxTemperature?.toFloat(),
     )
 
-    private fun mapActivity(a: ActivityMesg?): Activity? {
-        a ?: return null
-
-        return Activity(
-            timestamp = a.timestamp?.date?.time,
-            timerTime = a.totalTimerTime,
-            localTimestamp = a.localTimestamp,
-
-            localSecondOffset = if (a.timestamp != null && a.localTimestamp != null) {
-                a.localTimestamp - a.timestamp.timestamp
-            } else null,
-        )
-    }
-
-
     private fun mapLap(lap: LapMesg): Lap = Lap(
         index = lap.messageIndex,
+        firstLengthIndex = lap.firstLengthIndex,
 
         startTime = lap.startTime?.date?.time,
         timestamp = lap.timestamp?.date?.time,
         elapsedTime = lap.totalElapsedTime,
-        timerTime = lap.totalTimerTime,
+        totalTimerTime = lap.totalTimerTime,
         activeTime = lap.activeTime,
 
         distance = lap.totalDistance,
@@ -98,8 +126,10 @@ class FitMapper {
         minHeartRate = lap.minHeartRate?.toInt(),
 
         swimStroke = lap.swimStroke,
-        totalStrokes = lap.numStrokeCount,
+        totalStrokes = lap.totalStrokes?.toInt(),
         avgStrokeDistance = lap.avgStrokeDistance,
+
+        avgSwolf = lap.avgSwolf,
 
         avgCadence = lap.avgCadence?.toInt(),
         maxCadence = lap.maxCadence?.toInt(),
@@ -112,6 +142,8 @@ class FitMapper {
         )
 
     private fun mapLength(len: LengthMesg): Length = Length(
+        messageIndex = len.messageIndex,
+
         startTime = len.startTime?.date?.time,
         timestamp = len.timestamp?.date?.time,
         elapsedTime = len.totalElapsedTime,
@@ -122,7 +154,7 @@ class FitMapper {
         avgCadence = len.avgSwimmingCadence?.toInt(),
 
         swimStroke = len.swimStroke,
-        totalNumStrokes = len.numStrokeCount,
+        totalStrokes = len.totalStrokes.toInt(),
     )
 
     private fun mapRecord(r: RecordMesg): Record = Record(
@@ -137,14 +169,18 @@ class FitMapper {
         temperature = r.temperature?.toFloat()
     )
 
-    private fun mapDeviceInfo(d: DeviceInfoMesg): DeviceInfo{
+    private fun mapDeviceInfo(d: DeviceInfoMesg): Device{
         val detectedName = d.productName ?: run{
             if (d.manufacturer == Manufacturer.GARMIN) {
                 d.product?.let { GarminProduct.getStringFromValue(it) }
-            } else null
+            } else if (d.productName != null)
+            {
+                d.productName
+            }
+            else null
         }
 
-        return DeviceInfo(
+        return Device(
             manufacturer = d.manufacturer,
             product = d.product,
 
