@@ -67,6 +67,45 @@ Please follow these conventions when writing commit messages:
 
 # Project Structure
 
+## Flow Diagram
+
+---
+title: Flow 1 - Importing a .fit file (once per file)
+---
+flowchart TD
+A["User picks a .fit file<br/>(file picker or share sheet)"] --> B["Import ViewModel"]
+B --> C["WorkoutImporter<br/>reads bytes, computes SHA-256"]
+C -->|"hash already in database"| X["Reject: file already imported"]
+C -->|"new file"| D["FitParser<br/>Garmin SDK: Decode + MesgBroadcaster"]
+D -->|"RawFitWorkout<br/>(Garmin Mesg objects)"| E["FitMapper<br/>Garmin objects to domain model"]
+E -->|"Workout"| F["WorkoutRepository"]
+F --> G["WorkoutEntityMapper<br/>domain to Room entities"]
+G --> H["DAO<br/>one transaction: insert the whole tree"]
+H --> I[("Room / SQLite")]
+C -.->|"copy of the original file"| J[("App private storage<br/>filesDir/fit")]
+I -.->|"table changed: Flow emits again"| K["UI updates by itself"]
+
+---
+title: Flow 2 - Opening the app (no import involved)
+---
+sequenceDiagram
+participant UI as Screen (Compose)
+participant VM as ViewModel
+participant Repo as WorkoutRepository
+participant DAO as DAO
+participant DB as Room / SQLite
+
+    UI->>VM: screen opens
+    VM->>Repo: observeWorkouts()
+    Repo->>DAO: observeAll()
+    DAO->>DB: SELECT ...
+    DB-->>DAO: rows
+    DAO-->>Repo: Flow of entities
+    Note over Repo: WorkoutEntityMapper converts entities to domain objects
+    Repo-->>VM: Flow of domain objects
+    VM-->>UI: UI state (collectAsState)
+    Note over DB,UI: when a table changes, the Flow emits again and the UI redraws
+
 ## Database
 
 ```mermaid
@@ -74,138 +113,142 @@ Please follow these conventions when writing commit messages:
 title: OpenSwimLab Database Model
 ---
 erDiagram
-	DEVICE ||--o{ WORKOUT_DEVICE : registers
-	DEVICE {
-		text id PK
-		integer manufacturer
-		integer product
-		integer serialNumber
-		text detectedName
-		text customName
-	}
-	
-	WORKOUT_DEVICE {
-		text workoutId PK
-		text deviceId PK
-	}
-	
-	WORKOUT ||--|{ WORKOUT_DEVICE : uses
-	WORKOUT ||--|| ACTIVITY : contains
-	WORKOUT {
-		text id PK
-		text sourceHash 
-		text rawFilePath
-		datetime importedAt	
-	}
-	
-	ACTIVITY ||--o{ SESSION : contains
-	ACTIVITY {
-		text id PK
-		text workoutId FK
-		integer timestamp
-		real totalTimerTime
-		integer localSecondOffset
-		integer numSessions
-	}
-	
-	SESSION ||--o{ LAP : contains
-	SESSION ||--o{ LENGTH : contains
-	SESSION ||--o{ RECORD : contains
-	SESSION {
-		text id PK
-		text sessionId FK
-		integer startTime
-		real elapsedTime
-		real timerTime
-		real activeTime
-		
-		real distance
-		real poolLength
-		
-		string swimStroke
-		integer totalStrokes
-		
-		integer calories
-		
-		integer minHearthRate
-		integer avgHearthRate
-		integer maxHearthRate
-		
-		real avgSpeed
-		real maxSpeed
-		
-		integer avgCadence
-		integer maxCadence
-		
-		real avgTemperature
-		real maxTemperature
-	}
-	
-	RECORD {
-		text id PK
-		text sessionId FK
-		integer timestamp
-		integer hearthRate
-		real speed
-		real enhancedSpeed
-		integer cadence
-		real temperature
-	}
-	
-	LENGTH }o..o{ LAP : byIndex
-	LENGTH {
-		text id PK
-		text sessionId FK
-		
-		integer messageIndex
-		
-		integer startTime
-		integer timestamp
-		real elapsedTime
-		real totalTimerTime
-		
-		string lengthType
-		
-		integer avgCadence
-		
-		string swimStroke
-		integer totalNumStrokes
-	}
-	
-	LAP {
-		text id PK
-		text sessionId FK
-		
-		integer messageIndex
-		
-		integer startTime
-		integer timestamp
-		real elapsedTime
-		real timerTime
-		real activeTime
-		
-		real distance
-		
-		integer totalCalories
-		
-		string lapType
-		
-		integer minHearthRate
-		integer avgHearthRate
-		integer maxHearthRate
-		
-		string SwimStroke
-		integer totalStrokes
-		real avgStrokeDistance
-		
-		integer avgSwolf
-		
-		real avgSpeed
-		real maxSpeed
-		
-		integer numLengths
-		integer numActiveLengths
-	}
+    DEVICE ||--o{ WORKOUT_DEVICE : registers
+    DEVICE {
+        text id PK
+        integer manufacturer
+        integer product
+        integer serialNumber
+        text detectedName
+        text customName
+    }
+
+    WORKOUT_DEVICE {
+        text workoutId PK, FK
+        text deviceId PK, FK
+    }
+
+    WORKOUT ||--o{ WORKOUT_DEVICE : uses
+    WORKOUT ||--|| ACTIVITY : contains
+    WORKOUT {
+        text id PK
+        text sourceHash UK
+        text rawFilePath
+        text name
+        integer importedAt
+    }
+
+    ACTIVITY ||--o{ SESSION : contains
+    ACTIVITY {
+        text workoutId PK, FK
+        integer timestamp
+        real totalTimerTime
+        integer localTimestamp
+        integer numSessions
+    }
+
+    SESSION ||--o{ LAP : contains
+    SESSION ||--o{ LENGTH : contains
+    SESSION ||--o{ RECORD : contains
+    SESSION {
+        integer id PK
+        text activityId FK
+        integer startTime
+        real elapsedTime
+        real totalTimerTime
+        real activeTime
+
+        real distance
+        real poolLength
+
+        text swimStroke
+        integer totalStrokes
+
+        integer calories
+
+        integer minHeartRate
+        integer avgHeartRate
+        integer maxHeartRate
+
+        real avgSpeed
+        real maxSpeed
+
+        integer avgCadence
+        integer maxCadence
+
+        real avgTemperature
+        real maxTemperature
+    }
+
+    RECORD {
+        integer id PK
+        integer sessionId FK
+        integer timestamp
+        integer heartRate
+        real speed
+        real enhancedSpeed
+        integer cadence
+        real temperature
+    }
+
+    LENGTH }o..o{ LAP : byIndex
+    LENGTH {
+        integer id PK
+        integer sessionId FK
+
+        integer messageIndex
+
+        integer startTime
+        integer timestamp
+        real elapsedTime
+        real totalTimerTime
+
+        text lengthType
+
+        integer avgCadence
+
+        text swimStroke
+        integer totalStrokes
+    }
+
+    LAP {
+        integer id PK
+        integer sessionId FK
+
+        integer messageIndex
+        integer firstLengthIndex
+
+        integer startTime
+        integer timestamp
+        real elapsedTime
+        real totalTimerTime
+        real activeTime
+
+        real distance
+
+        integer totalCalories
+
+        text lapType
+
+        integer minHeartRate
+        integer avgHeartRate
+        integer maxHeartRate
+
+        text swimStroke
+        integer totalStrokes
+        real avgStrokeDistance
+
+        integer avgSwolf
+
+        integer avgCadence
+        integer maxCadence
+
+        real avgSpeed
+        real maxSpeed
+
+        integer numLengths
+        integer numActiveLengths
+    }
 ```
 
 
