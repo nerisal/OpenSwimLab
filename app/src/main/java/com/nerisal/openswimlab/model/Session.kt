@@ -2,7 +2,8 @@
 
 package com.nerisal.openswimlab.model
 
-import com.garmin.fit.SwimStroke
+import com.nerisal.openswimlab.model.enums.SwimStroke
+
 
 data class Session(
     val records: List<Record>,
@@ -24,7 +25,7 @@ data class Session(
     val totalStrokes: Int?, // fit: total_strokes
 
     // calories
-    val calories: Int?, // fit: total_caloriesLong
+    val totalCalories: Int?, // fit: total_caloriesLong
 
     // heart rate
     val avgHeartRate: Int?, // fit: avg_heart_rate

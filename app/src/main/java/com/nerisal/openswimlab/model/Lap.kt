@@ -4,9 +4,8 @@
 
 package com.nerisal.openswimlab.model
 
+import com.nerisal.openswimlab.model.enums.SwimStroke
 
-import com.garmin.fit.EventType
-import com.garmin.fit.SwimStroke
 
 data class Lap(
     val index: Int, // Number of lap in the workout
@@ -25,16 +24,13 @@ data class Lap(
     // calories
     val totalCalories: Int?, // fit: total_calories
 
-    // type
-    val lapType: EventType?, // tells if is an active lap (swimming) or a rest lap.EventType
-
-    // heart rate
+    // fit: swim_stroke. Average Swi    // heart rate
     val avgHeartRate: Int?, // fit: avg_heart_rate
     val maxHeartRate: Int?, // fit: max_hearth_rate
     val minHeartRate: Int?, // fit: min_hearth_rate
 
     // stroke
-    val swimStroke: SwimStroke, // fit: swim_stroke. Average SwimStroke of the lap. Is Medley if there is at least two different strokes.
+    val swimStroke: SwimStroke?, // fit: swim_stroke. Average SwimStroke of the lap. Is Medley if there is at least two different strokes.
     val totalStrokes: Int?, // fit: total_strokes
     val avgStrokeDistance: Float?, // fit: avg_stroke_distance
 

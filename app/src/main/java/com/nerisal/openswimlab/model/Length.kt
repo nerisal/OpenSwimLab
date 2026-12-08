@@ -1,7 +1,8 @@
 package com.nerisal.openswimlab.model
 
-import com.garmin.fit.LengthType
-import com.garmin.fit.SwimStroke
+
+import com.nerisal.openswimlab.model.enums.LengthType
+import com.nerisal.openswimlab.model.enums.SwimStroke
 
 
 data class Length (

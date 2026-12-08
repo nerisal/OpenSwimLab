@@ -9,5 +9,5 @@ data class Activity (
     val localTimestamp: Long?, // number of seconds since FIT Epoch + local time offset
 
     // sessions
-    val numSessions: Int, // number of sessions inside the activity message
+    val numSessions: Int?, // number of sessions inside the activity message
 )

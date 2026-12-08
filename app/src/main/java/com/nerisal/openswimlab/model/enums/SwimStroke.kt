@@ -5,6 +5,7 @@ enum class SwimStroke {
     BACKSTROKE,
     BREASTSTROKE,
     BUTTERFLY,
+    DRILL,
     IM,
     MIXED,
     UNKNOWN

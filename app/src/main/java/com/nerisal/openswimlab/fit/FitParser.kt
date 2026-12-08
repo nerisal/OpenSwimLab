@@ -45,6 +45,8 @@ class FitParser {
     }
 }
 
+private fun Decode.read(input: java.io.File, mesgListener: com.garmin.fit.MesgBroadcaster) {}
+
 data class RawFitWorkout(
     val activity: ActivityMesg?,
 

@@ -10,8 +10,12 @@ import com.garmin.fit.RecordMesg
 import com.garmin.fit.SessionMesg
 import com.garmin.fit.Sport
 import com.garmin.fit.SubSport
+import com.garmin.fit.SwimStroke as FitSwimStroke
+import com.garmin.fit.LengthType as FitLengthType
 
 import com.nerisal.openswimlab.model.*
+import com.nerisal.openswimlab.model.enums.LengthType
+import com.nerisal.openswimlab.model.enums.SwimStroke
 import java.util.UUID
 
 class FitImportException(message: String) : Exception(message)
@@ -86,10 +90,10 @@ class FitMapper {
         distance = s.totalDistance,
         poolLength = s.poolLength,
 
-        swimStroke = s.swimStroke,
+        swimStroke = mapStroke(s.swimStroke),
         totalStrokes = s.totalStrokes.toInt(),
 
-        calories = s.totalCalories,
+        totalCalories = s.totalCalories,
 
         avgHeartRate = s.avgHeartRate?.toInt(),
         maxHeartRate = s.maxHeartRate?.toInt(),
@@ -119,13 +123,11 @@ class FitMapper {
 
         totalCalories = lap.totalCalories,
 
-        lapType = lap.eventType,
-
         avgHeartRate = lap.avgHeartRate?.toInt(),
         maxHeartRate = lap.maxHeartRate?.toInt(),
         minHeartRate = lap.minHeartRate?.toInt(),
 
-        swimStroke = lap.swimStroke,
+        swimStroke = mapStroke(lap.swimStroke),
         totalStrokes = lap.totalStrokes?.toInt(),
         avgStrokeDistance = lap.avgStrokeDistance,
 
@@ -149,11 +151,11 @@ class FitMapper {
         elapsedTime = len.totalElapsedTime,
         totalTimerTime = len.totalTimerTime,
 
-        lengthType = len.lengthType,
+        lengthType = mapLength(len.lengthType),
 
         avgCadence = len.avgSwimmingCadence?.toInt(),
 
-        swimStroke = len.swimStroke,
+        swimStroke = mapStroke(len.swimStroke),
         totalStrokes = len.totalStrokes.toInt(),
     )
 
@@ -187,6 +189,25 @@ class FitMapper {
             serialNumber = d.serialNumber,
             productName = detectedName,
         )
+    }
+
+    private fun mapStroke(s: FitSwimStroke?): SwimStroke? = when(s) {
+        null -> null
+        FitSwimStroke.FREESTYLE -> SwimStroke.FREESTYLE
+        FitSwimStroke.BACKSTROKE -> SwimStroke.BACKSTROKE
+        FitSwimStroke.BREASTSTROKE -> SwimStroke.BREASTSTROKE
+        FitSwimStroke.BUTTERFLY -> SwimStroke.BUTTERFLY
+        FitSwimStroke.DRILL -> SwimStroke.DRILL
+        FitSwimStroke.IM -> SwimStroke.IM
+        FitSwimStroke.MIXED -> SwimStroke.MIXED
+        else -> SwimStroke.UNKNOWN
+    }
+
+    private fun mapLength(t: FitLengthType?): LengthType? = when(t) {
+        null -> null
+        FitLengthType.ACTIVE -> LengthType.ACTIVE
+        FitLengthType.IDLE -> LengthType.IDLE
+        FitLengthType.INVALID -> LengthType.INVALID
     }
 }
 

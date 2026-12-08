@@ -1,6 +1,7 @@
 package com.nerisal.openswimlab.model.enums
 
-enum class LapType {
+enum class LengthType {
     ACTIVE,
-    REST
+    IDLE,
+    INVALID,
 }
